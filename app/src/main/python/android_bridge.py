@@ -73,6 +73,8 @@ async def _start_engine(db_path):
     global _engine, _database, _db_path
     # Respect explicit opt-in; Engine checks runtime dependencies and model validity.
     import config
+    # Enforce paper-only and risk configuration guards before engine startup.
+    config.validate_config()
     from ml_filter import ML_AVAILABLE
     from database import Database
     from engine import Engine

@@ -31,7 +31,7 @@ def _float(name, default):
 
 
 APP_NAME = "AI QUANT X"
-APP_VERSION = "7.2.0"
+APP_VERSION = "7.2.1"
 PAPER_MODE = True
 # The old /legacy page loads third-party scripts (unpinned CDN) into the authenticated origin: opt-in only.
 ENABLE_LEGACY_DASHBOARD = _bool("ENABLE_LEGACY_DASHBOARD", False)
