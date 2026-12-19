@@ -1,0 +1,12 @@
+# Required by the in-process Android paper engine (Chaquopy Python 3.13).
+numpy
+pandas
+aiohttp
+websockets
+python-dotenv
+scikit-learn==1.7.1
+joblib==1.6.0
+
+# Deliberately omitted optional dependencies:
+# - nltk/VADER corpus: sentiment returns no opinion when the local lexicon is absent.
+# - lightgbm/xgboost: not used by Android; scikit-learn installs its SciPy dependency from ARM64 wheels.

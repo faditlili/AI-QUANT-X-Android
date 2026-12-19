@@ -1,0 +1,62 @@
+.env
+.env*
+!.env.example
+.envrc
+.direnv/
+
+*.db
+*.db-wal
+*.db-shm
+model.pkl
+__pycache__/
+*.pyc
+data/
+.pytest_cache/
+models/*.gguf
+models/*.part
+reports/
+
+# Local database backup artifacts (never commit database contents)
+backups/
+*.sqlite3
+*.sqlite3.json
+*.restore.tmp
+# Generated market-data snapshots are published on the separate data-only branch.
+training_data/market_data/
+training_data/manifests/
+training_data/edge_data/
+
+# Android Gradle and build output
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+
+# Native dependency checkout is pinned and fetched by the Colab build script.
+third_party/llama.cpp/
+
+# Large GGUF weights are bundled into the local APK build, but are not committed as Git blobs.
+.build-models/
+app/src/main/assets/models/*.gguf
+app/src/main/assets/models/models.sha256
+
+# Signing material and local secrets must never enter version control.
+*.jks
+*.keystore
+keystore.properties
+
+# Local Qwen weights and on-device build outputs
+*.gguf
+.native-build-*/
+.test-deps/
+
+# Native/Gradle build outputs
+.cxx/
+**/.cxx/
+.gradle/
+**/.gradle/
+**/build/
+
+# Interrupted Qwen downloads must never be staged.
+app/src/main/assets/models/*.part
