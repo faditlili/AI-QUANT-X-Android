@@ -1,0 +1,74 @@
+name: AIQX 7.2.9 source validation
+
+on:
+  push:
+    branches:
+      - rebuild/7.2.9-vc20
+    paths:
+      - 'implementation/7.2.9-vc20/**'
+      - '.github/workflows/aiqx-7.2.9-validation.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'implementation/7.2.9-vc20/**'
+      - '.github/workflows/aiqx-7.2.9-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate manifest and build scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          p = pathlib.Path("implementation/7.2.9-vc20/AndroidManifest.xml")
+          root = ET.parse(p).getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          permissions = {x.get(ns + "name") for x in root.findall("uses-permission")}
+          assert "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in permissions
+          service = next(x for x in root.findall("./application/service")
+                         if x.get(ns + "name") == "com.aiquantx.android.EngineForegroundService")
+          assert service.get(ns + "foregroundServiceType") == "specialUse"
+          props = {x.get(ns + "name"): x.get(ns + "value")
+                   for x in service.findall("property")}
+          assert props.get("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE")
+          print("Manifest validation: PASS")
+          PY
+          python -m py_compile implementation/7.2.9-vc20/tools/patch_manifest.py
+          sh -n implementation/7.2.9-vc20/tools/build.sh
+      - name: Test binary manifest patcher (old and already-patched APK)
+        run: |
+          python - <<'PY'
+          import pathlib, struct, subprocess, sys, tempfile, zipfile
+          script = pathlib.Path("implementation/7.2.9-vc20/tools/patch_manifest.py").resolve()
+          old = struct.pack("<HBBI", 8, 0, 0x11, 0x1C8)
+          new = struct.pack("<HBBI", 8, 0, 0x11, 0x40000000)
+          for label, source, expected in (("old", old, new), ("patched", new, new)):
+              with tempfile.TemporaryDirectory() as d:
+                  root = pathlib.Path(d)
+                  with zipfile.ZipFile(root / "unsigned.apk", "w") as z:
+                      z.writestr("AndroidManifest.xml", b"prefix" + source + b"suffix")
+                      z.writestr("assets/keep.txt", "keep")
+                  result = subprocess.run([sys.executable, str(script)], cwd=root,
+                                           text=True, capture_output=True)
+                  assert result.returncode == 0, (label, result.stdout, result.stderr)
+                  with zipfile.ZipFile(root / "patched.apk") as z:
+                      data = z.read("AndroidManifest.xml")
+                      assert data == b"prefix" + expected + b"suffix"
+                      assert z.read("assets/keep.txt") == b"keep"
+          print("Binary manifest patcher tests: PASS")
+          PY
